@@ -12,6 +12,7 @@
 <body>
   <header><div class="wrap bar">
     <div class="brand"><span class="brandmark"><svg><use href="./icons.svg#disc-3"/></svg></span>멜론 <span class="arrow">→</span> YouTube Music</div>
+    <button id="signout" hidden><svg><use href="./icons.svg#log-out"/></svg>나가기</button>
   </div></header>
   <main class="wrap">
     <section class="source">
@@ -20,8 +21,8 @@
         <span id="quota" hidden></span>
       </div>
       <div class="controls" id="access">
-        <input id="invite" type="password" autocomplete="off" aria-label="초대 링크" placeholder="전달받은 초대 링크" spellcheck="false">
-        <button class="primary" id="join"><svg><use href="./icons.svg#link-2"/></svg>초대로 접속</button>
+        <input id="invite" type="password" autocomplete="off" aria-label="초대 링크 또는 접속 코드" placeholder="초대 링크 또는 접속 코드" maxlength="512" spellcheck="false">
+        <button class="primary" id="join"><svg><use href="./icons.svg#link-2"/></svg>접속</button>
       </div>
       <div class="controls" id="source" hidden>
         <div class="modes" aria-label="입력 방식">
@@ -40,6 +41,7 @@
       </div>
       <div class="statusline">
         <div><span class="pulse"></span><span id="status" role="status">초대 링크 대기 중</span></div>
+        <button id="share" hidden><svg><use href="./icons.svg#link-2"/></svg>지인 초대</button>
       </div>
       <progress value="0" max="1" hidden></progress>
       <p id="error" role="alert" hidden></p>
@@ -85,6 +87,19 @@
     </section>
   </main>
 
+  <dialog id="sharing" aria-labelledby="shareTitle">
+    <button class="close" title="닫기" aria-label="닫기"><svg><use href="./icons.svg#x"/></svg></button>
+    <h2 id="shareTitle">지인 초대</h2>
+    <p>7일간 유효 · 링크당 하루 3회 · 회당 100곡</p>
+    <button class="primary" id="issue"><svg><use href="./icons.svg#link-2"/></svg>새 초대 링크 만들기</button>
+    <div id="issued" hidden>
+      <p id="validUntil"></p>
+      <input id="issuedLink" aria-label="발급된 초대 링크" readonly>
+      <button id="copyInvite"><svg><use href="./icons.svg#copy"/></svg>초대 링크 복사</button>
+    </div>
+    <p id="shareStatus" role="status"></p>
+    <button id="revoke"><svg><use href="./icons.svg#square"/></svg>모든 초대 종료</button>
+  </dialog>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>
