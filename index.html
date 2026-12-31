@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://*.ts.net; script-src 'self'; style-src 'self'; img-src 'self' https://yt3.googleusercontent.com https://lh3.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <title>멜론에서 YouTube Music으로</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./preview.js" defer></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><span class="brandmark"><svg><use href="./icons.svg#disc-3"/></svg></span>멜론 <span class="arrow">→</span> YouTube Music</div>
+  </div></header>
+  <main class="wrap">
+    <section class="source">
+      <div class="source-head">
+        <h1>공식 음원 매칭</h1>
+        <span id="quota" hidden></span>
+      </div>
+      <div class="controls" id="access">
+        <input id="invite" type="password" autocomplete="off" aria-label="초대 링크" placeholder="전달받은 초대 링크" spellcheck="false">
+        <button class="primary" id="join"><svg><use href="./icons.svg#link-2"/></svg>초대로 접속</button>
+      </div>
+      <div class="controls" id="source" hidden>
+        <div class="modes" aria-label="입력 방식">
+          <button data-mode="melon" aria-pressed="true"><svg><use href="./icons.svg#link-2"/></svg>멜론 링크</button>
+          <button data-mode="upload" aria-pressed="false"><svg><use href="./icons.svg#file-up"/></svg>CSV 업로드</button>
+        </div>
+        <input id="upload" type="file" accept=".csv,text/csv" aria-label="CSV 파일" hidden>
+        <input id="melon" type="text" maxlength="2048" placeholder="멜론 플레이리스트 URL 또는 번호" aria-label="멜론 링크">
+        <button class="primary" id="read"><svg><use href="./icons.svg#scan-search"/></svg>매칭 미리보기</button>
+        <button class="primary" id="preview" hidden disabled><svg><use href="./icons.svg#scan-search"/></svg>매칭 미리보기</button>
+        <button id="stop" hidden><svg><use href="./icons.svg#square"/></svg>중지</button>
+      </div>
+      <div class="csv-help" id="csvHelp" hidden>
+        <a download href="./playlist-template.csv"><svg aria-hidden="true"><use href="./icons.svg#download"/></svg>CSV 양식 다운로드</a>
+        <span>필수 열: 곡명, 아티스트 · 선택 열: 앨범 · 쉼표 구분 · UTF-8 또는 CP949 · 최대 3MB, 100곡</span>
+      </div>
+      <div class="statusline">
+        <div><span class="pulse"></span><span id="status" role="status">초대 링크 대기 중</span></div>
+      </div>
+      <progress value="0" max="1" hidden></progress>
+      <p id="error" role="alert" hidden></p>
+    </section>
+
+    <section class="results" id="results" hidden>
+      <div class="heading">
+        <div class="playlist-title">
+          <label for="playlistTitle"><svg aria-hidden="true"><use href="./icons.svg#list-music"/></svg>플레이리스트 제목</label>
+          <input id="playlistTitle" readonly>
+        </div>
+      </div>
+      <div class="tools">
+        <div id="tabs" class="tabs">
+          <button data-filter="all" aria-pressed="true">전체 <b>0</b></button>
+          <button data-filter="ready">음원 확인 <b>0</b></button>
+          <button data-filter="missing">확인 필요 <b>0</b></button>
+          <button data-filter="duplicate">중복 <b>0</b></button>
+        </div>
+        <div class="find">
+          <button id="copy" hidden title="미매칭 곡명과 아티스트 복사"><svg><use href="./icons.svg#copy"/></svg>미매칭 복사</button>
+          <label class="search"><svg><use href="./icons.svg#search"/></svg><input id="search" type="search" placeholder="곡명, 아티스트 검색" aria-label="곡 검색"></label>
+        </div>
+      </div>
+      <div class="grid labels" role="group" aria-label="곡 목록 정렬">
+        <button data-sort="index">번호</button>
+        <div class="track-sorts">
+          <button data-sort="title">곡명</button>
+          <button data-sort="artist">아티스트명</button>
+        </div>
+        <button data-sort="album">앨범</button>
+        <span class="column-label">YouTube Music 음원</span>
+        <div class="status-heading">
+          <span class="column-label">상태</span>
+          <button id="resetSort" title="기본 정렬로 돌아가기" aria-label="기본 정렬로 돌아가기" disabled>
+            <svg aria-hidden="true"><use href="./icons.svg#rotate-ccw"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="rows"></div>
+      <p id="empty" hidden>해당하는 곡이 없습니다.</p>
+      <button id="more" hidden>더 보기</button>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
