@@ -31,6 +31,8 @@ function controls() {
   $("results").hidden = !job;
   $("access").hidden = !!sessionKey;
   $("quota").hidden = $("source").hidden = !sessionKey;
+  $("signout").hidden = !sessionKey;
+  $("signout").disabled = loading;
   $("csvHelp").hidden = !sessionKey || mode !== "upload";
 }
 async function api(action, body) {
@@ -49,19 +51,22 @@ async function api(action, body) {
     signal:AbortSignal.timeout(90000)
   });
   if (res.status === 403) {
-    sessionKey = job = null;
-    rows = [];
-    $("rows").replaceChildren();
-    $("status").textContent = "초대 링크 대기 중";
-    document.querySelector("progress").hidden = true;
-    throw Error("초대가 만료되었거나 유효하지 않습니다. 초대 링크를 다시 열어 주세요.");
+    if (sessionKey) {
+      sessionKey = null;
+      location.reload();
+    }
+    throw Error("초대 링크 또는 접속 코드를 확인하세요.");
   }
   if (!res.headers.get("Content-Type")?.includes("application/json")) throw Error("매칭 서버에 연결할 수 없습니다.");
   const data = await res.json();
   if (!res.ok) throw Error(data.error || "매칭 서버에 연결할 수 없습니다.");
+  if (["invite","revoke","signout"].includes(action)) return data;
   if (action === "init") sessionKey = data.sessionKey;
-  const {remaining, daily, limit} = data.guest;
-  $("quota").textContent = "오늘 남은 매칭 " + remaining + " / " + daily + "회 · 회당 " + limit + "곡";
+  const {remaining, daily, limit, admin} = data.guest;
+  $("share").hidden = !admin;
+  $("quota").textContent = admin ? "관리자 · 하루 횟수 제한 없음 · 회당 " + limit.toLocaleString("ko-KR") + "곡"
+    : "오늘 남은 매칭 " + remaining + " / " + daily + "회 · 회당 " + limit + "곡";
+  document.querySelector("#csvHelp span").textContent = "필수 열: 곡명, 아티스트 · 선택 열: 앨범 · UTF-8 또는 CP949 · 최대 3MB, " + limit + "곡";
   return data.job;
 }
 function group(r) {
@@ -226,18 +231,60 @@ $("copy").onclick = async () => {
   } catch { showError("클립보드 접근 권한을 확인하세요.") }
 };
 
-function join(raw) {
+$("signout").onclick = async () => {
+  if (busy() && !confirm("진행 중인 매칭을 중지하고 나갈까요?")) return;
+  clearTimeout(timer);
+  try { await api("signout", {}); } finally { sessionKey = null; location.reload(); }
+};
+$("share").onclick = () => $("sharing").showModal();
+async function manage(op) {
+  $("issue").disabled = $("revoke").disabled = true;
+  $("shareStatus").textContent = "";
+  try {
+    const data = await api(op, {});
+    $("issued").hidden = !data.link;
+    $("issuedLink").value = data.link || "";
+    if (data.link) {
+      $("validUntil").textContent = new Date(data.expires * 1000).toLocaleString("ko-KR") + "까지";
+    } else {
+      $("shareStatus").textContent = "모든 초대를 종료했습니다.";
+    }
+  } catch (e) {
+    $("shareStatus").textContent = e.message;
+  } finally {
+    $("issue").disabled = $("revoke").disabled = false;
+  }
+}
+$("issue").onclick = () => manage("invite");
+$("revoke").onclick = () => {
+  if (confirm("모든 지인 링크를 무효화하고 진행 중인 지인 매칭을 중지할까요?")) manage("revoke");
+};
+$("copyInvite").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("issuedLink").value);
+    $("shareStatus").textContent = "초대 링크를 복사했습니다.";
+  } catch {
+    $("issuedLink").select();
+    $("shareStatus").textContent = "선택된 링크를 복사하세요.";
+  }
+};
+function join(raw, manual = false) {
+  const value = raw.trim();
+  $("invite").value = "";
+  // Only the input field can submit a code. Never take credentials from a URL.
+  if (manual && /^[A-Za-z0-9_-]{8,128}$/.test(value)) {
+    return action("init", {adminCode:value});
+  }
   let url;
-  try { url = new URL(raw.trim()) } catch {}
+  try { url = new URL(value) } catch {}
   const invite = url && new URLSearchParams(url.hash.slice(1)).get("invite");
   if (!invite || url.origin + url.pathname !== root || !/^[A-Za-z0-9_-]{43}$/.test(invite)) {
-    showError("전달받은 초대 링크 전체를 입력하세요.");
+    showError("초대 링크 전체 또는 접속 코드를 입력하세요.");
     return;
   }
-  $("invite").value = "";
   action("init",{invite});
 }
-$("join").onclick = () => join($("invite").value);
+$("join").onclick = () => join($("invite").value, true);
 $("invite").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $("join").click() };
 function acceptLink() {
   if (!location.hash) return;
